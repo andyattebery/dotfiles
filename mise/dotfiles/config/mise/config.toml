@@ -2,5 +2,4 @@
 uv = 'latest'
 
 [settings.python]
-compile = true
 uv_venv_auto = "source"
