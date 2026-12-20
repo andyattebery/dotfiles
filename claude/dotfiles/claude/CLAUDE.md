@@ -25,7 +25,7 @@ A standing grant covers the *form* of a commit — short message, no trailers �
 
 Reading git state — `status`, `log`, `diff`, `show`, `ls-files`, `rev-parse`, `branch`, `remote`, `fetch` — needs no authorization.
 
-Backstop: `permissions.ask` in `~/.claude/settings.json` prompts on every git write. Do not treat the prompt as the safeguard — the quote is. The prompt exists because I got this wrong once and pushed a commit that was never asked for.
+Backstop: `permissions.ask` in Claude Code's managed settings file (source: `claude/managed/managed-settings.json` in the dotfiles repo) prompts on every git write. Do not treat the prompt as the safeguard — the quote is. The prompt exists because I got this wrong once and pushed a commit that was never asked for.
 
 ## Reviews
 

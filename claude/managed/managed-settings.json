@@ -1,5 +1,4 @@
 {
-  "cleanupPeriodDays": 3650,
   "permissions": {
     "allow": [
       "Bash(gh api *)",
@@ -74,19 +73,6 @@
     ],
     "defaultMode": "default"
   },
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "f=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/relink-settings.sh\"; if [ -f \"$f\" ]; then sh \"$f\"; fi"
-          }
-        ]
-      }
-    ]
-  },
-  "model": "opus",
   "enabledPlugins": {
     "unifi-network@unifi-plugins": true,
     "claude-md-management@claude-plugins-official": true,
@@ -101,22 +87,6 @@
       }
     }
   },
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "xhigh",
-      "autoCompactWindow": 1000000
-    },
-    "claude-fable-5-2": {
-      "effortLevel": "high",
-      "autoCompactWindow": 1000000
-    },
-    "claude-sonnet-5-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-haiku-5-5": {
-      "autoCompactWindow": 1000000
-    }
-  },
   "pluginConfigs": {
     "unifi-network@unifi-plugins": {
       "options": {
@@ -124,11 +94,5 @@
         "username": "claude"
       }
     }
-  },
-  "tui": "fullscreen",
-  "verbose": true,
-  "idleCompaction": false,
-  "remoteControlAtStartup": true,
-  "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true
+  }
 }
