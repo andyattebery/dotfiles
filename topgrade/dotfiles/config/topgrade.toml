@@ -23,7 +23,9 @@
 
 # Disable specific steps - same options as the command line flag
 # disable = ["system", "emacs"]
-disable = ["containers", "helm"]
+# helm, pnpm: installed only per-project by mise; their shims on PATH fail outside those projects
+# uv: replaced by the "uv" custom command below
+disable = ["containers", "helm", "pnpm", "uv"]
 
 # Ignore failures for these steps
 # ignore_failures = ["powershell"]
@@ -137,6 +139,25 @@ fi
 sh -c '
 if command -v brew > /dev/null 2>&1 && brew list --cask microsoft-office > /dev/null 2>&1; then
   brew upgrade --cask --greedy microsoft-office
+fi
+'
+"""
+# Replaces the built-in uv step (disabled above), minus `uv self update` (mise owns uv). Like the built-in, it
+# prunes only when cleanup = true, but skips the prune while uvx processes (e.g. Claude Code's MCP servers) hold
+# uv's cache lock: the built-in waits 300s and fails, and `[uv] cache_force = true` deletes the servers' environments.
+"uv" = """
+sh -c '
+if command -v uv > /dev/null 2>&1; then
+  uv tool upgrade --all && uv python upgrade || exit 1
+  [ "$TOPGRADE_CLEANUP" = 1 ] || exit 0
+  if out=$(UV_LOCK_TIMEOUT=1 uv cache prune 2>&1); then
+    echo "$out"
+  else
+    case "$out" in
+      *"waiting for lock"*) echo "uv cache is in use by running uvx processes; prune skipped" ;;
+      *) echo "$out" >&2; exit 1 ;;
+    esac
+  fi
 fi
 '
 """
