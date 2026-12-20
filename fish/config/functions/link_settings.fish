@@ -1,152 +1,217 @@
+# Links an app folder's files into place. The name of the folder a file sits in says where it goes and
+# which hosts get it:
+#
+#   <app>/dotfiles/a/b  ->  ~/.a/b
+#   <app>/home/a/b      ->  ~/a/b
+#   <app>/root/a/b      ->  /a/b
+#
+# A link folder name can carry labels after dots (dotfiles.workstation, root.workstation.macos). Such a
+# folder is linked only on a host that has every one of its labels. A host's labels are its OS (macos or
+# linux) plus each word in $HOME/.config/dotfiles/labels.
+
 function link_settings \
-    --description "Symlink settings to location based on folder structure"
+    --description "Symlink an app folder's link folders into place, per host labels"
 
     argparse 'n/dry-run' 'h/help' -- $argv
         or return
-
-    if test (count $argv) -ne 2
-        __link_settings_help
-        return 1
-    end
-
-    set -l subdirectory $argv[1]
-    set -l settings_dir $argv[2]
-
-    set -l full_settings_dir_path (realpath $settings_dir)
 
     if set -q _flag_help
         __link_settings_help
         return 0
     end
 
-    switch $subdirectory
-        case 'dotfiles'
-            set -l full_dotfiles_dir_path "$full_settings_dir_path/dotfiles"
-            if test -e "$full_dotfiles_dir_path"
-                __link_dotfiles (if set -q _flag_dry_run; echo '--dry-run'; end) "$full_dotfiles_dir_path"
-            end
-        case 'home'
-            set -l full_home_dir_path "$full_settings_dir_path/home"
-            if test -e "$full_home_dir_path"
-                __link_home (if set -q _flag_dry_run; echo '--dry-run'; end) "$full_home_dir_path"
-            end
-
-        case 'root'
-            set -l full_root_dir_path "$full_settings_dir_path/root"
-            if test -e "$full_root_dir_path"
-                __link_root (if set -q _flag_dry_run; echo '--dry-run'; end) "$full_root_dir_path"
-            end
-        case '*'
-            __link_settings_help
+    if test (count $argv) -ne 2; or not contains -- $argv[1] dotfiles home root
+        __link_settings_help
+        return 1
     end
 
+    set -l kind $argv[1]
+    set -l app_dir (path resolve -- $argv[2])
+    set -l repo_dir (path dirname -- $app_dir)
+    set -l host_labels (__link_settings_labels)
+    set -l dry_run (if set -q _flag_dry_run; echo --dry-run; end)
+    set -l result 0
+
+    for link_dir in $app_dir/$kind $app_dir/$kind.*
+        test -d $link_dir; or continue
+
+        set -l missing
+        for label in (__link_settings_folder_labels $kind (path basename -- $link_dir))
+            contains -- $label $host_labels; or set -a missing $label
+        end
+        set -q missing[1]; and continue
+
+        echo "Linking $link_dir..."
+        for source_file in (find $link_dir \( -type f -o -type l \) -not -name '.DS_Store' -print0 | string split0)
+            set -l relative_path (string sub --start (math (string length -- $link_dir) + 2) -- $source_file)
+            set -l destination
+            switch $kind
+                case dotfiles
+                    set destination "$HOME/.$relative_path"
+                case home
+                    set destination "$HOME/$relative_path"
+                case root
+                    set destination "/$relative_path"
+            end
+            __link_settings_link_file $dry_run $kind $repo_dir $source_file $destination
+                or set result 1
+        end
+    end
+
+    return $result
 end
 
 function __link_settings_help
     printf '%s\n' \
-    'Usage: link_settings [options] subdirectory directory_to_link' \
-    '' \
-    'Subdirectories:' \
-    '  dotfiles' \
-    '  home' \
-    '  root' \
-    '' \
-    'Options:' \
-    '  -n or --dry-run  Only show what would be linked' \
-    '  -h or --help     Print this help message'
+        'Usage: link_settings [-n|--dry-run] dotfiles|home|root <app folder>' \
+        '' \
+        'Links <app folder>/<kind> and every <app folder>/<kind>.<labels> folder this host qualifies for:' \
+        '' \
+        '  dotfiles/a/b  ->  ~/.a/b' \
+        '  home/a/b      ->  ~/a/b' \
+        '  root/a/b      ->  /a/b' \
+        '' \
+        'A folder named <kind>.<label>[.<label>...] is linked only on a host that has every label.' \
+        'Host labels: the OS (macos or linux), plus each word in $HOME/.config/dotfiles/labels.' \
+        '' \
+        'At a destination: a correct link is kept; a broken link, or one into this repo, is replaced;' \
+        'a link elsewhere is reported; a file is moved aside to <file>.pre-dotfiles (under root: reported).' \
+        'sudo is used only when a destination folder is not writable, and never with --dry-run.' \
+        '' \
+        'Options:' \
+        '  -n, --dry-run  Print what would change; change nothing' \
+        '  -h, --help     Print this help'
 end
 
-function __link_file
-    argparse --min-args=2 --max-args=2 'n/dry-run' -- $argv
-        or return
-
-    set -l source_file_path $argv[1]
-    set -l destination_file_path $argv[2]
-
-    if not test -e $destination_file_path
-        echo "ln -s $source_file_path $destination_file_path"
-        if not set -q _flag_dry_run
-            ln -s $source_file_path $destination_file_path
-        end
-    else if test -L $destination_file_path
-        echo "$destination_file_path already links to "(realpath "$destination_file_path")
-    else
-        echo "$destination_file_path file already exists"
+function __link_settings_os
+    switch (uname -s)
+        case Darwin
+            echo macos
+        case Linux
+            echo linux
+        case '*'
+            uname -s | string lower
     end
 end
 
-set -g _LINK_SETTINGS_EXCLUDE_FILES '.DS_Store' 'test'
-
-function _find_exclude_parameters
-    echo '-not -iname \''{$_LINK_SETTINGS_EXCLUDE_FILES}'\' '
+function __link_settings_labels --description "Print the host's labels: its OS, then the words in the labels file"
+    __link_settings_os
+    set -l labels_file "$HOME/.config/dotfiles/labels"
+    test -r $labels_file; or return 0
+    string replace --regex '#.*' '' <$labels_file | string trim | string split --no-empty ' '
 end
 
-function __link_dotfiles \
-    --description 'Symlinks files prepending direct child files and folders of directory names with a dot to $HOME'
-
-    argparse 'n/dry-run' -- $argv
-        or return
-
-    set -l full_dotfiles_dir_path $argv[1]
-
-    echo "Linking $full_dotfiles_dir_path..."
-
-    # echo "find $full_dotfiles_dir_path -type f \( "(_find_exclude_parameters)" \) -print0"
-
-    for source_file_path in (find $full_dotfiles_dir_path -type f -not -name '.DS_Store' -print0 | string split0)
-        set -l destination_file_path (string replace --regex "$full_dotfiles_dir_path/([^/]+)" "$HOME/.\$1" -- $source_file_path)
-
-        set dotfile_dir_path (path dirname $destination_file_path)
-
-        if ! test -e $dotfile_dir_path
-            mkdir -p $dotfile_dir_path
-        end
-
-        if test -e $destination_file_path -a ! -L $destination_file_path
-            rm $destination_file_path
-        end
-
-        __link_file (if set -q _flag_dry_run; echo '--dry-run'; end) $source_file_path $destination_file_path
-    end
+function __link_settings_folder_labels --description 'Print the labels in a link folder name'
+    set -l kind $argv[1]
+    set -l name $argv[2]
+    test "$name" = "$kind"; and return 0
+    string split --no-empty . -- (string sub --start (math (string length -- $kind) + 2) -- $name)
 end
 
-function __link_home \
-    --description 'Symlinks files to $HOME'
-
-    argparse 'n/dry-run' -- $argv
+function __link_settings_link_file
+    argparse --stop-nonopt 'dry-run' -- $argv
         or return
+    set -l dry_run (if set -q _flag_dry_run; echo --dry-run; end)
+    set -l kind $argv[1]
+    set -l repo_dir $argv[2]
+    set -l destination $argv[4]
 
-    set -l full_home_dir_path $argv[1]
-
-    echo "Linking $full_home_dir_path..."
-
-    # echo "find $full_home_dir_path -type f \( "(_find_exclude_parameters)" \) -print0"
-
-    for source_file_path in (find $full_home_dir_path -type f -not -name '.DS_Store' -print0 | string split0)
-        set -l destination_file_path (string replace --regex "$full_home_dir_path" "$HOME" -- $source_file_path)
-
-        __link_file (if set -q _flag_dry_run; echo '--dry-run'; end) $source_file_path $destination_file_path
-    end
-end
-
-function __link_root \
-    --description 'Symlinks files to /'
-
-    argparse 'n/dry-run' -- $argv
-        or return
-
-    set full_root_dir_path $argv[1]
-
-    if test (id -u) -ne 0
-        echo "-r/--root must be run as root"
+    if not test -e $argv[3]
+        echo "broken source, skipped: $argv[3]"
         return 1
     end
+    set -l source_file (path resolve -- $argv[3])
+    set -l parent (path dirname -- $destination)
 
-    echo "Linking $full_root_dir_path..."
-
-    for source_file_path in (find $full_root_dir_path -type f -not -name '.DS_Store' -print0 | string split0)
-        set destination_file_path (string replace --regex "$full_root_dir_path" "" -- $source_file_path)
-
-        __link_file (if set -q _flag_dry_run; echo '--dry-run'; end) $source_file_path $destination_file_path
+    if test -L $destination
+        set -l current (path resolve -- $destination)
+        if test -e $destination
+            if test "$current" = "$source_file"
+                echo "$destination already links to $source_file"
+                return 0
+            end
+            if not string match --quiet -- "$repo_dir/*" $current
+                echo "links elsewhere: $destination -> $current (expected $source_file)"
+                return 0
+            end
+        end
+        # Broken, or a link into this repo at another path: ours to replace.
+        __link_settings_run $dry_run $parent $destination "relink $destination (was $current)" rm $destination
+            or return 1
+    else if test -d $destination
+        echo "$destination is a folder, left alone"
+        return 0
+    else if test -e $destination
+        if test $kind = root
+            echo "$destination file already exists"
+            return 0
+        end
+        set -l backup "$destination.pre-dotfiles"
+        if test -e $backup; or test -L $backup
+            echo "$destination exists and so does $backup, left alone"
+            return 0
+        end
+        __link_settings_run $dry_run $parent $destination "moved aside $destination -> $backup" mv $destination $backup
+            or return 1
     end
+
+    if not test -d $parent
+        __link_settings_run $dry_run $parent $destination "mkdir -p $parent" mkdir -p $parent
+            or return 1
+    end
+    __link_settings_run $dry_run $parent $destination "ln -s $source_file $destination" ln -s $source_file $destination
+end
+
+function __link_settings_run --description 'Run a command, with sudo only if the folder is not writable'
+    argparse --stop-nonopt 'dry-run' -- $argv
+        or return
+    set -l check_dir $argv[1]
+    set -l destination $argv[2]
+    set -l message $argv[3]
+    set -l command $argv[4..-1]
+
+    while not test -e $check_dir
+        set check_dir (path dirname -- $check_dir)
+    end
+
+    set -l prefix
+    if not test -w $check_dir
+        if set -q _flag_dry_run
+            echo "$message [sudo]"
+            return 0
+        end
+        if not __link_settings_sudo_available
+            echo "skipped (needs sudo): $destination"
+            return 1
+        end
+        set prefix $__link_settings_sudo_prefix
+        set message "$message [sudo]"
+    end
+
+    echo $message
+    set -q _flag_dry_run; and return 0
+    if set -q prefix[1]
+        $prefix $command
+    else
+        $command
+    end
+end
+
+function __link_settings_sudo_available --description 'Decide once per run how to get root: none needed, sudo -n, sudo, or unavailable'
+    if not set -q __link_settings_sudo_mode
+        if test (id -u) -eq 0
+            set -g __link_settings_sudo_mode root
+            set -g __link_settings_sudo_prefix
+        else if command sudo -n true 2>/dev/null
+            set -g __link_settings_sudo_mode sudo-n
+            set -g __link_settings_sudo_prefix sudo -n
+        else if test -t 0
+            set -g __link_settings_sudo_mode sudo
+            set -g __link_settings_sudo_prefix sudo
+        else
+            set -g __link_settings_sudo_mode unavailable
+            set -g __link_settings_sudo_prefix
+        end
+    end
+    test $__link_settings_sudo_mode != unavailable
 end
