@@ -1,0 +1,134 @@
+{
+  "cleanupPeriodDays": 3650,
+  "permissions": {
+    "allow": [
+      "Bash(gh api *)",
+      "Bash(gh issue *)",
+      "Bash(gh pr *)",
+      "Bash(gh search *)",
+      "Bash(git blame *)",
+      "Bash(git branch *)",
+      "Bash(git check-ignore *)",
+      "Bash(git describe *)",
+      "Bash(git diff *)",
+      "Bash(git fetch *)",
+      "Bash(git log *)",
+      "Bash(git ls-files *)",
+      "Bash(git ls-tree *)",
+      "Bash(git remote *)",
+      "Bash(git rev-list *)",
+      "Bash(git rev-parse *)",
+      "Bash(git show *)",
+      "Bash(git status *)",
+      "Bash(grep *)",
+      "Bash(rg *)",
+      "WebFetch",
+      "WebSearch"
+    ],
+    "ask": [
+      "Bash(git push*)",
+      "Bash(git * push*)",
+      "Bash(git pull*)",
+      "Bash(git * pull*)",
+      "Bash(git reset*)",
+      "Bash(git * reset*)",
+      "Bash(git revert*)",
+      "Bash(git * revert*)",
+      "Bash(git rebase*)",
+      "Bash(git * rebase*)",
+      "Bash(git cherry-pick*)",
+      "Bash(git * cherry-pick*)",
+      "Bash(git tag*)",
+      "Bash(git * tag*)",
+      "Bash(git stash*)",
+      "Bash(git * stash*)",
+      "Bash(git clean*)",
+      "Bash(git * clean*)",
+      "Bash(git restore*)",
+      "Bash(git * restore*)",
+      "Bash(git switch*)",
+      "Bash(git * switch*)",
+      "Bash(git checkout*)",
+      "Bash(git * checkout*)",
+      "Bash(git apply*)",
+      "Bash(git * apply*)",
+      "Bash(git am*)",
+      "Bash(git * am*)",
+      "Bash(git update-ref*)",
+      "Bash(git * update-ref*)",
+      "Bash(git filter-branch*)",
+      "Bash(git * filter-branch*)",
+      "Bash(git add*)",
+      "Bash(git * add*)",
+      "Bash(git commit*)",
+      "Bash(git * commit*)",
+      "Bash(git rm*)",
+      "Bash(git * rm*)",
+      "Bash(git mv*)",
+      "Bash(git * mv*)",
+      "Bash(git merge*)",
+      "Bash(git * merge*)",
+      "Bash(gh pr create*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh release create*)"
+    ],
+    "defaultMode": "default"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/hooks/relink-settings.sh\"; if [ -f \"$f\" ]; then sh \"$f\"; fi"
+          }
+        ]
+      }
+    ]
+  },
+  "model": "opus",
+  "enabledPlugins": {
+    "unifi-network@unifi-plugins": true,
+    "claude-md-management@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true
+  },
+  "extraKnownMarketplaces": {
+    "unifi-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "sirkirby/unifi-mcp"
+      }
+    }
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "xhigh",
+      "autoCompactWindow": 1000000
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high",
+      "autoCompactWindow": 1000000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000
+    }
+  },
+  "pluginConfigs": {
+    "unifi-network@unifi-plugins": {
+      "options": {
+        "host": "192.168.1.1",
+        "username": "claude"
+      }
+    }
+  },
+  "tui": "fullscreen",
+  "verbose": true,
+  "idleCompaction": false,
+  "remoteControlAtStartup": true,
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true
+}

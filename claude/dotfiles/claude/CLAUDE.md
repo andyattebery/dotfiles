@@ -144,3 +144,23 @@ Honest labelling: the file's *existence* and its *end state* are structural — 
 "Keep it updated as you go" is exhortation; the only enforceable proxy is that the finished file
 must not read as though it were written in one pass at the end. `## Status: In progress` on
 finished work is a stale marker, not documentation — same as `## Status: WIP` on a deployed role.
+
+### Leftovers go to the backlog
+
+Triggered by: a run, a review or a hand-over ending with anything labelled parked, deferred, minor,
+"not urgent", "for the user", or "for a later plan".
+
+Required artifact: one line per item in `tasks/backlog.md` (date, the run it came from, the item,
+the source file), under the section for who it waits on; and the final message links the lines
+added. No line in the backlog = the run is not done. A task file's own "Open" section is where
+the item is found, not where it lives: nothing re-reads task files.
+
+Consumer: every plan's pre-flight brief lists the backlog lines that touch the plan's files, in its
+report, so the next run sees them before Task 1. A line leaves the backlog when its item is done or
+dropped; git keeps the history.
+
+Honest labelling: the backlog lines and the link in the final message are **structural**; the
+pre-flight's list is structural because its report is read. "Add items as they appear" is
+**exhortation**, which is why the gate is at the end of the run, where the ledger already holds them.
+Why: the user, 2026-10-17: "everytime you execute a plan, you tell me a bunch of random things like
+this and call them not urgent. then i think they just get lost".
