@@ -1,8 +1,9 @@
 # Set built-in fish variables
 set fish_greeting # Clear the default greeting
 
-# Fundle
-if not functions -q fundle; eval (curl -sfL https://git.io/fundle-install); end
+# Fundle, installed only in an interactive shell: its installer ends in `exec fish`, which in `fish -c` or a
+# script replaces the command with a shell reading stdin, so an ssh command never returns.
+if status --is-interactive; and not functions -q fundle; eval (curl -sfL https://git.io/fundle-install); end
 
 # Set base environment variables
 set --export HOSTNAME (hostname -s)
