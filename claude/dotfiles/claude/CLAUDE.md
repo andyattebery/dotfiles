@@ -17,11 +17,13 @@ When asked to draft rules, default to: *trigger → required artifact → "no ar
 
 Triggered by: any git write — `add`, `commit`, `push`, `pull`, `reset`, `revert`, `rebase`, `merge`, `cherry-pick`, `tag`, `stash`, `rm`, `mv`, `clean`, `restore`, `switch`, `checkout` — and `gh pr create`, `gh pr merge`, `gh release create`.
 
-Required artifact: **quote the words from my most recent message that authorize this exact action**, before running it. No quote = not authorized = do not run it. Say what you would have committed, and stop.
+Required artifact: **quote the words from my most recent message that authorize this exact action**, before running it. No quote = not authorized = do not run it. Make the offer below instead, and stop.
+
+**Offer the commit; never commit unasked.** Triggered by: a unit of work (a task or a plan) that is finished and verified. Verified means it was tested and works. In a repo that describes machines (homelab-infrastructure, dotfiles), it also means deployed, because there the repo should match the machines. Required artifact: one offer, in its own paragraph, naming the paths and the message: "Commit and push? `<message>` — <paths>". A plain "yes" means commit and push; "commit only" means the commit alone. That reply is the quote the rule above requires. One commit per unit of work, not per file or step. The message is one short line in the repo's style: no body unless asked, no trailers, no Co-Authored-By. This applies on every machine and in every repo.
 
 Past tense is not permission. "Committed and pushed", "I pushed it", "that's committed" are statements about what *I* already did. They are never instructions for you to do it. When a message mixes a statement with an instruction ("committed and pushed, now run the refresh workflow"), do only the instruction.
 
-A standing grant covers the *form* of a commit — short message, no trailers — never whether the work was asked for. **A question is not a work order**: answer it, do not build the answer and commit it. If answering reveals something worth building, say so and stop.
+A standing grant covers the *form* of a commit (see the message rule) — never whether the work was asked for. **A question is not a work order**: answer it, do not build the answer and commit it. If answering reveals something worth building, say so and stop.
 
 Reading git state — `status`, `log`, `diff`, `show`, `ls-files`, `rev-parse`, `branch`, `remote`, `fetch` — needs no authorization.
 
