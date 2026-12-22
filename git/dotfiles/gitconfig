@@ -68,3 +68,6 @@
 	helper = store
 [init]
 	defaultBranch = main
+# Last, so that a host's own ~/.gitconfig.local, where there is one, can change anything above.
+[include]
+	path = ~/.gitconfig.local

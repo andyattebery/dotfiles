@@ -10,12 +10,12 @@ if not test -e $functions_file
 end
 source $functions_file
 
-argparse 'n/dry-run' 'only=' 'h/help' -- $argv
+argparse 'n/dry-run' 'only=' 'apps=+' 'h/help' -- $argv
     or exit 1
 
 if set -q _flag_help
-    echo 'Usage: link_dotfiles.fish [-n|--dry-run] [--only dotfiles|home|root]'
-    echo 'Runs link_settings for every app folder in this repo.'
+    echo 'Usage: link_dotfiles.fish [-n|--dry-run] [--only dotfiles|home|root] [--apps app[,app...]]'
+    echo 'Runs link_settings for every app folder in this repo, or only for the ones --apps names.'
     echo
     __link_settings_help
     exit 0
@@ -30,13 +30,25 @@ if set -q _flag_only
     set kinds $_flag_only
 end
 
+set --local apps (path basename -- $repo_dir/*/)
+if set -q _flag_apps
+    set --local named (string split --no-empty , -- $_flag_apps)
+    for app in $named
+        if not contains -- $app $apps
+            echo "--apps: $app is not an app folder. App folders: $apps" >&2
+            exit 1
+        end
+    end
+    set apps $named
+end
+
 echo "Host labels: "(string join ' ' -- (__link_settings_labels))
 set -q _flag_dry_run; and echo "Dry run: nothing will change."
 
 set --local result 0
-for app_dir in $repo_dir/*/
+for app in $apps
     for kind in $kinds
-        link_settings (if set -q _flag_dry_run; echo --dry-run; end) $kind (string trim --right --chars=/ -- $app_dir)
+        link_settings (if set -q _flag_dry_run; echo --dry-run; end) $kind $repo_dir/$app
             or set result 1
     end
 end

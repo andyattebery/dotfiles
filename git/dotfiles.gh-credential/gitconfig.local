@@ -1,0 +1,7 @@
+# Linked where the gh-credential label is set: git signs in to GitHub over https with gh (`gh auth login`).
+# gitconfig includes this file last, so the empty helper clears the `store` helper it sets, for github.com
+# only, and git keeps no copy of gh's token in ~/.git-credentials. These are the lines `gh auth setup-git`
+# writes; that command would write them into ~/.gitconfig, which is a link into this repo.
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential

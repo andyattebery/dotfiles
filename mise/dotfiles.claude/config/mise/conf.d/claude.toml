@@ -1,0 +1,7 @@
+# The tools of the account Claude Code runs as, linked where the claude label is set. `mise use -g <tool>`
+# installs a new tool and adds it here (write_targets, below); keep it by committing and pushing this file.
+# Tools every host needs go in mise/dotfiles/config/mise/config.toml instead.
+[settings.write_targets]
+tools = "~/.config/mise/conf.d/claude.toml"
+
+[tools]
