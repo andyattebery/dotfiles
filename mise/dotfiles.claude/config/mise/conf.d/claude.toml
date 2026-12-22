@@ -5,3 +5,4 @@
 tools = "~/.config/mise/conf.d/claude.toml"
 
 [tools]
+jq = "latest"
