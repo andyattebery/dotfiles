@@ -22,7 +22,8 @@
       "Bash(grep *)",
       "Bash(rg *)",
       "WebFetch",
-      "WebSearch"
+      "WebSearch",
+      "mcp__playwright__*"
     ],
     "ask": [
       "Bash(git push*)",
